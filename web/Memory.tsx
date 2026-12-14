@@ -4,9 +4,9 @@
 import { keyAway } from "./surface.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type MemoryMode, type MemoryNote, type MemoryNoteMeta, type MemoryState, type MemoryType } from "./api.ts";
-import { filterNotes, type TypeFilter } from "./memorylist.ts";
 import { SetAdvanced, SetGroup, SetRow, SetTitle } from "./Settings.tsx";
 import { isTyping } from "./typing.ts";
+import { fold } from "./find.ts";
 import { uiLocale, useT } from "./i18n.ts";
 import { Empty, Segmented, Select, Badge, Button, SkeletonRows } from "./ui.tsx";
 import { Input } from "./components/ui/input.tsx";
@@ -28,7 +28,13 @@ const TYPE_TIP: Record<MemoryType, string> = {
 const upFirst = (t: string) => t.charAt(0).toLocaleUpperCase() + t.slice(1);
 const kb = (b: number) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(b < 10240 ? 1 : 0)} KB`);
 
-export { filterNotes, type TypeFilter } from "./memorylist.ts";
+/** The notes that match the search words (all words, in name, description or type) and the type filter, newest first. */
+export function filterNotes(notes: MemoryNoteMeta[], q: string, type: TypeFilter = "all"): MemoryNoteMeta[] {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  const hit = (n: MemoryNoteMeta) => words.every((w) => fold(`${n.name} ${n.description} ${n.type ?? ""}`).includes(w));
+  return notes.filter((n) => (type === "all" || n.type === type) && hit(n)).sort((a, b) => b.mtimeMs - a.mtimeMs);
+}
+type TypeFilter = MemoryType | "all";
 /** A long list shows this many notes first; "Show more" adds the same again. */
 export const NOTES_PAGE = 12;
 
